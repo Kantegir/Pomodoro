@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="focus">
+<head>
+<meta charset="utf-8">
+<title>Помодоро</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#FEEE53">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Помодоро">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+/* ── Шрифты (лежат рядом, интернет не нужен) ── */
+@font-face{font-family:"Unbounded";font-weight:200 900;font-display:swap;src:url("fonts/unbounded-cyrillic-wght-normal.woff2") format("woff2-variations"),url("fonts/unbounded-cyrillic-wght-normal.woff2") format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Unbounded";font-weight:200 900;font-display:swap;src:url("fonts/unbounded-latin-wght-normal.woff2") format("woff2-variations"),url("fonts/unbounded-latin-wght-normal.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Onest";font-weight:100 900;font-display:swap;src:url("fonts/onest-cyrillic-wght-normal.woff2") format("woff2-variations"),url("fonts/onest-cyrillic-wght-normal.woff2") format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Onest";font-weight:100 900;font-display:swap;src:url("fonts/onest-latin-wght-normal.woff2") format("woff2-variations"),url("fonts/onest-latin-wght-normal.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+/* ── Токены: палитра взята из иконки (жёлтый, розовый, чёрный) ── */
+:root{
+  --yellow:#FEEE53; --pink:#F6005D; --ink:#000; --cream:#FFFBE3;
+  --font-display:"Unbounded","Segoe UI Black","Segoe UI",sans-serif;
+  --font-text:"Onest","Segoe UI",system-ui,sans-serif;
+  --ease:cubic-bezier(.16,1,.3,1);
+  --pad:clamp(16px,5.5vw,24px);   /* единый боковой отступ для всех блоков */
+  --gap:20px;                     /* единый вертикальный шаг между блоками */
+  --r-card:28px; --r-btn:18px;
+  /* Фокус */
+  --ground:#FEEE53; --face:#FFFBE3; --block:#000; --line:#000;
+  --action-bg:#F6005D; --action-fg:#000; --tab-on-bg:#000; --tab-on-fg:#FEEE53; --face-ink:#000;
+}
+html[data-mode="short"]{
+  --ground:#FFA8C8; --face:#FFF3F8; --block:#000; --line:#000;
+  --action-bg:#FEEE53; --action-fg:#000; --tab-on-bg:#000; --tab-on-fg:#FFA8C8; --face-ink:#000;
+}
+html[data-mode="long"]{
+  --ground:#5FE38D; --face:#FEEE53; --block:#000; --line:#000;
+  --action-bg:#F6005D; --action-fg:#000; --tab-on-bg:#000; --tab-on-fg:#5FE38D; --face-ink:#000;
+}
+:root{
+  --muted:#000;
+  --muted:color-mix(in srgb,var(--line) 74%,var(--ground));
+}
+
+*{box-sizing:border-box}
+html{height:100%;background:var(--ground);transition:background-color .6s var(--ease);color-scheme:light}
+body{
+  margin:0;min-height:100%;background:var(--ground);color:var(--line);
+  font:500 16px/1.45 var(--font-text);
+  transition:background-color .6s var(--ease),color .6s var(--ease);
+  -webkit-font-smoothing:antialiased;
+  scrollbar-color:var(--line) transparent;
+  caret-color:var(--face-ink);
+}
+::selection{background:var(--line);color:var(--ground)}
+::-webkit-scrollbar{width:12px}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:6px;border:3px solid var(--ground)}
+::-webkit-scrollbar-track{background:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus{outline:none}
+:focus-visible{outline:3px solid var(--line);outline-offset:3px;border-radius:var(--r-btn)}
+.sr{position:fixed;margin:0;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ── Каркас ── */
+.app{
+  min-height:100dvh;max-width:480px;margin:0 auto;
+  padding:var(--pad);
+  display:flex;flex-direction:column;gap:var(--gap);
+}
+.app>*{min-width:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+
+/* Шапка окна (только в приложении): «в трей», «свернуть», «закрыть» */
+.titlebar{display:none;height:50px;align-items:center;justify-content:flex-end;gap:10px;padding:2px var(--pad) 0;-webkit-app-region:drag;user-select:none;position:sticky;top:0;z-index:5;background:var(--ground);transition:background-color .6s var(--ease)}
+html.desk .titlebar{display:flex}
+html.desk .app{min-height:calc(100dvh - 50px);padding-top:6px}
+.wc{
+  -webkit-app-region:no-drag;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  height:38px;min-width:38px;padding:0;background:var(--face);color:var(--face-ink);
+  border:2.5px solid var(--line);border-radius:12px;box-shadow:-3px 3px 0 var(--line);
+  font:800 13.5px/1 var(--font-text);
+  transition:transform .18s var(--ease),box-shadow .18s var(--ease),background-color .25s var(--ease);
+}
+@media (hover:hover){.wc:hover{transform:translate(1px,-1px);box-shadow:-4px 4px 0 var(--line)}}
+.wc:active{transform:translate(-3px,3px);box-shadow:0 0 0 var(--line)}
+@media (hover:hover){.wc.x:hover{background:var(--pink);color:#000}}
+.wc svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.75;stroke-linecap:round;stroke-linejoin:round}
+.wc.tray{padding:0 14px 0 10px;margin-right:8px;background:var(--action-bg);color:var(--action-fg)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand img{width:36px;height:36px;display:block;flex:none;border-radius:11px;transition:background-color .6s var(--ease)}
+h1{margin:0;font:700 clamp(17px,4.6vw,20px)/1 var(--font-display);letter-spacing:-.02em}
+
+/* ── Кнопки ── */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  min-height:56px;padding:0 20px;
+  background:var(--face);color:var(--face-ink);
+  border:3px solid var(--line);border-radius:var(--r-btn);
+  box-shadow:-5px 5px 0 var(--line);
+  font-weight:800;font-size:17px;
+  transition:transform .18s var(--ease),box-shadow .18s var(--ease),background-color .6s var(--ease);
+  -webkit-tap-highlight-color:transparent;
+}
+@media (hover:hover){.btn:hover{transform:translate(1px,-1px);box-shadow:-6px 6px 0 var(--line)}}
+.btn:active{transform:translate(-5px,5px);box-shadow:0 0 0 var(--line)}
+.btn svg,.icon-btn svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2.75;stroke-linecap:round;stroke-linejoin:round}
+.btn.primary{background:var(--action-bg);color:var(--action-fg);font-size:19px;font-family:var(--font-display);font-weight:700;letter-spacing:-.02em}
+.btn[disabled]{opacity:.45;cursor:default;transform:none;box-shadow:-5px 5px 0 var(--line)}
+.icon-btn{
+  width:48px;height:48px;display:grid;place-items:center;padding:0;
+  background:var(--face);color:var(--face-ink);
+  border:3px solid var(--line);border-radius:16px;box-shadow:-4px 4px 0 var(--line);
+  transition:transform .18s var(--ease),box-shadow .18s var(--ease),background-color .6s var(--ease);
+}
+@media (hover:hover){.icon-btn:hover{transform:translate(1px,-1px);box-shadow:-5px 5px 0 var(--line)}}
+.icon-btn:active{transform:translate(-4px,4px);box-shadow:0 0 0 var(--line)}
+.icon-btn[disabled]{opacity:.4;cursor:default;transform:none;box-shadow:-4px 4px 0 var(--line)}
+
+/* «Отдых»: кнопки «Сброс», «Пропуск» и «Настройки» белые */
+html[data-mode="long"] #reset,html[data-mode="long"] #skip,html[data-mode="long"] #openSettings{background:#fff}
+
+/* ── Режимы ── */
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);padding:4px;gap:4px;border:3px solid var(--line);border-radius:20px}
+.tab{
+  min-height:44px;padding:0 8px;border:0;border-radius:14px;background:transparent;color:var(--line);
+  font-weight:700;font-size:15px;
+  transition:background-color .25s var(--ease),color .25s var(--ease);
+}
+@media (hover:hover){.tab:hover{background:color-mix(in srgb,var(--line) 14%,transparent)}}
+.tab[aria-selected="true"]{background:var(--tab-on-bg);color:var(--tab-on-fg)}
+@media (hover:hover){.tab[aria-selected="true"]:hover{background:var(--tab-on-bg)}}
+
+/* ── «Куб»: лицо с чёрным блоком позади, как в иконке ── */
+.stage{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;gap:16px;min-height:0}
+/* лицо смещено на длину тени, чтобы «куб» целиком ложился на края сетки */
+.cube{padding:0 0 12px 12px;container-type:inline-size;display:flex;min-height:clamp(0px,45dvh,340px)}
+.cube.jolt{animation:jolt .8s var(--ease)}
+@keyframes jolt{0%{transform:rotate(0)}18%{transform:rotate(-3.5deg)}38%{transform:rotate(3deg)}58%{transform:rotate(-1.8deg)}78%{transform:rotate(.8deg)}100%{transform:rotate(0)}}
+.face{
+  position:relative;background:var(--face);color:var(--face-ink);
+  border:3px solid #000;border-radius:var(--r-card);
+  box-shadow:-12px 12px 0 var(--block);
+  padding:clamp(22px,7cqi,34px) clamp(18px,6cqi,28px) clamp(24px,7.5cqi,34px);
+  transform:rotate(-2.5deg);
+  transition:transform .8s var(--ease),box-shadow .8s var(--ease),background-color .6s var(--ease);
+  display:grid;justify-items:center;align-content:center;gap:clamp(12px,3.6cqi,18px);flex:1 1 auto;
+}
+.cube[data-state="running"] .face{transform:translate(-6px,6px) rotate(0);box-shadow:-6px 6px 0 var(--block)}
+.mouth{width:64px;height:32px;display:block;overflow:visible}
+.mouth .open,.mouth .shut{transition:opacity .25s var(--ease),transform .5s var(--ease);transform-origin:50% 20%}
+.mouth .open{opacity:0;transform:scaleY(.4)}
+.mouth .shut{opacity:1}
+.cube[data-state="running"] .mouth .open,.cube.jolt .mouth .open{opacity:1;transform:scaleY(1)}
+.cube[data-state="running"] .mouth .shut,.cube.jolt .mouth .shut{opacity:0}
+
+.time{
+  display:flex;align-items:center;justify-content:center;
+  font:700 clamp(3.2rem,22cqi,6.4rem)/1 var(--font-display);letter-spacing:-.04em;
+  margin:2px 0;
+}
+.time .d{display:inline-block;width:.8em;text-align:center}
+.time .c{display:inline-block;width:.34em;text-align:center;transform:translateY(-.06em)}
+.bar{width:100%;height:18px;border:3px solid #000;border-radius:10px;overflow:hidden;background:color-mix(in srgb,#000 10%,var(--face))}
+.bar i{display:block;height:100%;width:100%;background:#000;transform-origin:left center;transform:scaleX(0);transition:transform .25s linear}
+.status{margin:0;text-align:center;font-weight:600;font-size:16px;line-height:1.4;text-wrap:balance;min-height:2.7em;display:flex;align-items:center}
+
+.meta{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:700;font-size:15px;padding:0 2px}
+.dots{display:flex;gap:7px}
+.dots i{width:18px;height:18px;border:3px solid var(--line);border-radius:6px;transition:background-color .4s var(--ease)}
+.dots i.on{background:var(--action-bg)}
+.today{color:var(--muted)}
+
+.controls{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding-left:5px}
+.controls .btn.sec{width:60px;padding:0}
+.controls .btn.primary{min-width:0;padding:0 14px;white-space:nowrap}
+.controls .lbl{display:none}
+@container (min-width:0px){}
+
+.hints{margin:14px 0 0;text-align:center;color:var(--muted);font-size:13px;line-height:1.5}
+.hints kbd{font:700 12px var(--font-text);padding:1px 6px;border:2px solid currentColor;border-radius:6px;margin-inline:1px}
+@media (max-height:680px),(max-width:380px){.hints{display:none}}
+
+/* ── Настройки ── */
+.settings[hidden],.stage[hidden],.controls[hidden],.tabs[hidden]{display:none}
+.settings{display:grid;align-content:start;gap:16px}
+.panel{
+  --line:#000;
+  background:var(--face);color:var(--face-ink);border:3px solid #000;border-radius:var(--r-card);
+  box-shadow:-10px 10px 0 var(--block);margin:0 10px 10px 0;padding:6px 18px;
+  transition:background-color .6s var(--ease),box-shadow .6s var(--ease);
+}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-bottom:2px solid color-mix(in srgb,#000 16%,transparent)}
+.row:last-child{border-bottom:0}
+.row label,.row .name{font-weight:650;font-size:16px;line-height:1.25}
+.row[hidden]{display:none}
+.row small{display:block;font-weight:500;font-size:13px;color:color-mix(in srgb,#000 70%,var(--face))}
+.stepper{display:flex;align-items:center;gap:8px;flex:none}
+.stepper button{width:40px;height:40px;display:grid;place-items:center;padding:0;background:var(--face);border:3px solid #000;border-radius:12px;color:#000;transition:transform .15s var(--ease),background-color .2s}
+@media (hover:hover){.stepper button:hover{background:#000;color:var(--face)}}
+.stepper button:active{transform:scale(.92)}
+.stepper button[disabled]{opacity:.35;cursor:default;background:var(--face);color:#000;transform:none}
+.stepper svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
+.stepper input{width:58px;height:40px;text-align:center;font:700 19px var(--font-display);letter-spacing:-.03em;background:transparent;border:0;border-bottom:3px solid #000;border-radius:0;color:#000;appearance:textfield;-moz-appearance:textfield}
+.stepper input::-webkit-outer-spin-button,.stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.stepper input:focus-visible{outline-offset:2px;border-radius:6px}
+.switch{
+  flex:none;width:60px;height:34px;padding:3px;border:3px solid #000;border-radius:20px;background:color-mix(in srgb,#000 12%,var(--face));
+  display:flex;align-items:center;transition:background-color .25s var(--ease);
+}
+.switch::after{content:"";width:22px;height:22px;border-radius:50%;background:#000;transition:transform .35s var(--ease)}
+.switch[aria-checked="true"]{background:var(--pink)}
+.switch[aria-checked="true"]::after{transform:translateX(24px)}
+.test-sound{margin-top:2px;padding:0 14px;min-height:40px;font-size:14px;border-radius:14px;box-shadow:-3px 3px 0 var(--line)}
+.done{width:100%}
+
+
+/* ───────── iPad и другие сенсорные экраны ───────── */
+html{-webkit-text-size-adjust:100%;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+input{-webkit-user-select:text;user-select:text}
+.app{
+  padding-top:max(var(--pad),env(safe-area-inset-top));padding-bottom:max(var(--pad),env(safe-area-inset-bottom));
+  padding-left:max(var(--pad),env(safe-area-inset-left));padding-right:max(var(--pad),env(safe-area-inset-right));
+}
+@media (hover:none){.hints{display:none}}
+@media (hover:none) and (pointer:coarse){
+  .tab{min-height:48px}
+  .stepper button{width:46px;height:46px}
+  .switch{width:64px;height:36px}
+  .switch::after{width:24px;height:24px}
+  .switch[aria-checked="true"]::after{transform:translateX(28px)}
+}
+
+/* Кнопка проверки звука: своя строка и обычный размер; без лишней линии под последней видимой строкой */
+.btn.test-sound{display:flex;width:max-content;min-height:48px;margin-top:10px;padding:0 22px;font-size:16px;border-radius:16px;box-shadow:-4px 4px 0 var(--line)}
+.btn.test-sound:active{transform:translate(-4px,4px);box-shadow:0 0 0 var(--line)}
+.row:not(:has(~ .row:not([hidden]))){border-bottom:0}
+
+/* Книжная ориентация и большие экраны: тот же макет, но крупнее */
+@media (min-width:700px){
+  .app{max-width:660px;--pad:40px;--gap:30px}
+  h1{font-size:30px}
+  .brand{gap:14px}
+  .brand img{width:52px;height:52px}
+  .icon-btn{width:62px;height:62px;border-radius:19px}
+  .icon-btn svg{width:30px;height:30px}
+  .tabs{padding:6px;gap:6px;border-radius:26px}
+  .tab{min-height:62px;font-size:19px;border-radius:19px}
+  .cube{padding:0 0 18px 18px}
+  .face{box-shadow:-18px 18px 0 var(--block);border-radius:36px;padding:clamp(30px,8cqi,48px) clamp(24px,7cqi,40px);gap:clamp(16px,3.6cqi,26px)}
+  .cube[data-state="running"] .face{transform:translate(-9px,9px) rotate(0);box-shadow:-9px 9px 0 var(--block)}
+  .mouth{width:92px;height:46px}
+  .time{font-size:clamp(4rem,23cqi,9.6rem)}
+  .bar{height:24px;border-radius:14px}
+  .status{font-size:21px;min-height:2.8em}
+  .meta{font-size:19px}
+  .dots{gap:10px}
+  .dots i{width:26px;height:26px;border-radius:9px}
+  .btn{min-height:76px;font-size:21px;border-radius:24px;box-shadow:-6px 6px 0 var(--line)}
+  .btn:active{transform:translate(-6px,6px)}
+  .controls{gap:18px}
+  .controls .btn.primary{font-size:24px;min-height:80px}
+  .controls .btn.sec{width:92px;min-height:80px}
+  .controls .btn svg{width:30px;height:30px}
+  .panel{padding:8px 28px}
+  .row label,.row .name{font-size:19px}
+  .row small{font-size:15px}
+}
+
+/* Альбомная ориентация: карточка слева, управление справа */
+@media (orientation:landscape) and (min-width:900px){
+  .app{
+    max-width:1180px;--pad:36px;--gap:22px;
+    display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:56px;
+  }
+  .top{grid-column:1 / -1}
+  .tabs{grid-column:1 / -1;width:100%;max-width:620px;justify-self:center}
+  .stage{grid-column:1;grid-row:3}
+  footer{grid-column:2;grid-row:3;align-self:center}
+  .settings{grid-column:1 / -1;width:100%;max-width:700px;justify-self:center}
+  .cube{min-height:clamp(0px,52dvh,420px)}
+  .time{font-size:clamp(4rem,21cqi,8.6rem)}
+  .btn{min-height:72px}
+  .controls .btn.primary{min-height:76px}
+  .controls .btn.sec{min-height:76px;width:86px}
+}
+@media (orientation:landscape) and (max-height:700px) and (min-width:900px){
+  .app{--gap:14px}
+  .tab{min-height:50px}
+  .btn{min-height:62px}
+  .controls .btn.primary,.controls .btn.sec{min-height:66px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition-duration:.01ms!important}
+}
+@media (max-height:660px){
+  :root{--gap:12px}
+  .stage{gap:12px}
+  .face{padding-top:16px;padding-bottom:18px}
+}
+@media (max-width:380px){
+  .controls{gap:10px}
+  .controls .btn.primary{font-size:15px;padding:0 8px}
+  .controls .btn.primary svg{display:none}
+  .controls .btn.sec{width:54px}
+}
+@media (max-width:340px){
+  .time .d{width:.76em}
+  .row{flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+<div class="titlebar" id="titlebar">
+  <button class="wc tray" id="wTray" type="button" title="Свернуть в трей: таймер продолжит идти (T)" aria-label="Свернуть в трей">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M7.5 10 12 14.5 16.5 10M5 19h14"/></svg><span>В трей</span>
+  </button>
+  <button class="wc" id="wMin" type="button" title="Свернуть" aria-label="Свернуть окно">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>
+  </button>
+  <button class="wc x" id="wClose" type="button" title="Закрыть приложение" aria-label="Закрыть приложение">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>
+  </button>
+</div>
+<div class="app" id="app">
+
+  <header class="top">
+    <div class="brand">
+      <img src="icons/logo.png" alt="" width="36" height="36">
+      <h1>Помодоро</h1>
+    </div>
+    <button class="icon-btn" id="openSettings" type="button" aria-label="Настройки" title="Настройки">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>
+    </button>
+  </header>
+
+  <div class="tabs" id="tabs" role="tablist" aria-label="Режим таймера">
+    <button class="tab" role="tab" data-tab="focus" id="tab-focus" type="button" aria-label="Фокус" title="Фокус (1)">Фокус</button>
+    <button class="tab" role="tab" data-tab="short" id="tab-short" type="button" aria-label="Короткий перерыв" title="Короткий перерыв (2)">Перерыв</button>
+    <button class="tab" role="tab" data-tab="long" id="tab-long" type="button" aria-label="Длинный перерыв" title="Длинный перерыв (3)">Отдых</button>
+  </div>
+
+  <main class="stage" id="stage">
+    <div class="cube" id="cube" data-state="idle">
+      <div class="face">
+        <svg class="mouth" viewBox="0 0 72 36" aria-hidden="true">
+          <defs><clipPath id="mouthClip"><path d="M3 6C20 2 52 2 69 6 67 24 54 34 36 34 18 34 5 24 3 6Z"/></clipPath></defs>
+          <path class="shut" d="M7 10C22 30 50 30 65 10" fill="none" stroke="#000" stroke-width="6.5" stroke-linecap="round"/>
+          <g class="open">
+            <path d="M3 6C20 2 52 2 69 6 67 24 54 34 36 34 18 34 5 24 3 6Z" fill="#000"/>
+            <ellipse cx="36" cy="32" rx="13" ry="8" fill="#F6005D" clip-path="url(#mouthClip)"/>
+          </g>
+        </svg>
+        <div class="time" id="time" role="timer" aria-label="Осталось времени">
+          <span class="d">2</span><span class="d">5</span><span class="c">:</span><span class="d">0</span><span class="d">0</span>
+        </div>
+        <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+        <p class="status" id="status"></p>
+      </div>
+    </div>
+    <div class="meta">
+      <div class="dots" id="dots" role="img" aria-label=""></div>
+      <div class="today" id="today"></div>
+    </div>
+  </main>
+
+  <section class="settings" id="settings" hidden aria-label="Настройки">
+    <div class="panel">
+      <div class="row">
+        <label for="s-focus">Фокус, минут</label>
+        <div class="stepper" data-key="focus" data-min="1" data-max="99">
+          <button type="button" data-step="-1" aria-label="Уменьшить время фокуса"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+          <input id="s-focus" inputmode="numeric" autocomplete="off">
+          <button type="button" data-step="1" aria-label="Увеличить время фокуса"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button>
+        </div>
+      </div>
+      <div class="row">
+        <label for="s-short">Перерыв, минут</label>
+        <div class="stepper" data-key="short" data-min="1" data-max="60">
+          <button type="button" data-step="-1" aria-label="Уменьшить короткий перерыв"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+          <input id="s-short" inputmode="numeric" autocomplete="off">
+          <button type="button" data-step="1" aria-label="Увеличить короткий перерыв"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button>
+        </div>
+      </div>
+      <div class="row">
+        <label for="s-long">Длинный перерыв, минут</label>
+        <div class="stepper" data-key="long" data-min="1" data-max="60">
+          <button type="button" data-step="-1" aria-label="Уменьшить длинный перерыв"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+          <input id="s-long" inputmode="numeric" autocomplete="off">
+          <button type="button" data-step="1" aria-label="Увеличить длинный перерыв"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button>
+        </div>
+      </div>
+      <div class="row">
+        <label for="s-every">Сессий до длинного перерыва</label>
+        <div class="stepper" data-key="every" data-min="2" data-max="8">
+          <button type="button" data-step="-1" aria-label="Меньше сессий"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+          <input id="s-every" inputmode="numeric" autocomplete="off">
+          <button type="button" data-step="1" aria-label="Больше сессий"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button>
+        </div>
+      </div>
+      <div class="row">
+        <div><span class="name" id="n-sound">Звук в конце этапа</span>
+          <button class="btn test-sound" id="testSound" type="button">Проверить звук</button></div>
+        <button class="switch" id="sw-sound" type="button" role="switch" aria-checked="true" aria-labelledby="n-sound"></button>
+      </div>
+      <div class="row">
+        <div><span class="name" id="n-auto">Запускать следующий этап сам</span>
+          <small>Без нажатия «Старт» после сигнала</small></div>
+        <button class="switch" id="sw-auto" type="button" role="switch" aria-checked="false" aria-labelledby="n-auto"></button>
+      </div>
+      <div class="row" id="rowBg" hidden>
+        <div><span class="name" id="n-bg">Сигнал при свёрнутом приложении и погасшем экране</span>
+          <small>Пока идёт таймер, приложение «играет» тишину, поэтому iPad его не усыпляет. Музыка из других приложений на это время ставится на паузу</small></div>
+        <button class="switch" id="sw-bg" type="button" role="switch" aria-checked="true" aria-labelledby="n-bg"></button>
+      </div>
+      <div class="row" id="rowAwake" hidden>
+        <div><span class="name" id="n-awake">Не гасить экран, пока идёт таймер</span>
+          <small>Чтобы iPad не засыпал и сигнал прозвучал вовремя</small></div>
+        <button class="switch" id="sw-awake" type="button" role="switch" aria-checked="true" aria-labelledby="n-awake"></button>
+      </div>
+      <div class="row" id="rowBoot" hidden>
+        <div><span class="name" id="n-boot">Запускать вместе с Windows</span>
+          <small>Окно свернётся в трей, таймер будет ждать там</small></div>
+        <button class="switch" id="sw-boot" type="button" role="switch" aria-checked="false" aria-labelledby="n-boot"></button>
+      </div>
+    </div>
+    <button class="btn primary done" id="closeSettings" type="button">Готово</button>
+  </section>
+
+  <footer>
+    <div class="controls" id="controls">
+      <button class="btn primary" id="toggle" type="button"></button>
+      <button class="btn sec" id="reset" type="button" aria-label="Сбросить таймер и счётчик сессий" title="Сбросить таймер и счётчик сессий (R)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M4.5 4.5v4.5H9"/></svg><span class="lbl">Сброс</span>
+      </button>
+      <button class="btn sec" id="skip" type="button" aria-label="Пропустить этап" title="Пропустить (S)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5 15 12 5 18.5Z"/><path d="M19 5v14"/></svg><span class="lbl">Пропуск</span>
+      </button>
+    </div>
+    <p class="hints" id="hints"><kbd>Пробел</kbd> старт и пауза &nbsp;<kbd>R</kbd> сброс &nbsp;<kbd>S</kbd> пропуск</p>
+  </footer>
+
+</div>
+<p class="sr" id="announce" role="status" aria-live="polite"></p>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const KEY = "kantegir-pomodoro-v1";
+  const DEFAULTS = { focus: 25, short: 5, long: 15, every: 4, sound: true, auto: true, awake: true, bg: true };
+  const NAMES = { focus: "Фокус", short: "Короткий перерыв", long: "Длинный перерыв" };
+  const ORDER = ["focus", "short", "long"];
+
+  const today = () => new Date().toLocaleDateString("sv");
+  let S = load();
+
+  function load() {
+    const base = { settings: { ...DEFAULTS }, mode: "focus", status: "idle", endAt: 0, left: DEFAULTS.focus * 60000, cycles: 0, day: today(), count: 0, note: "", version: 2 };
+    try {
+      const raw = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (raw && typeof raw === "object") {
+        Object.assign(base, raw);
+        if ((raw.version || 0) < 2) { raw.settings = { ...(raw.settings || {}), auto: true }; base.version = 2; }   // старые сохранения: включаем автопереход
+        base.settings = { ...DEFAULTS, ...(raw.settings || {}) };
+      }
+    } catch (e) { /* хранилище недоступно — работаем без сохранения */ }
+    if (base.day !== today()) { base.day = today(); base.count = 0; }
+    if (!ORDER.includes(base.mode)) base.mode = "focus";
+    if (base.status === "running") {
+      if (base.endAt <= Date.now()) { base.status = "idle"; base.left = base.settings[base.mode] * 60000; }
+    }
+    if (base.status === "idle") base.left = base.settings[base.mode] * 60000;
+    return base;
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} sync(); }
+
+  /* Приложение для Windows (Electron): окно без рамки, значок в трее. В браузере DESK пуст. */
+  const DESK = window.pomodoro || null;
+  if (DESK) document.documentElement.classList.add("desk");
+  function sync() {
+    if (!DESK) return;
+    DESK.sync({ mode: S.mode, name: NAMES[S.mode], status: S.status, left: Math.max(0, Math.round(S.left / 1000)) });
+  }
+  if (DESK) {
+    setInterval(sync, 1000);
+    DESK.onCommand(c => { if (c === "toggle") toggle(); else if (c === "reset") reset(); else if (c === "skip") advance(false); });
+  }
+  const toTray = () => { if (DESK) DESK.toTray(); };
+  const dur = m => S.settings[m] * 60000;
+
+  /* ── Звук ── */
+  let ctx = null;
+  function unlockAudio() {
+    try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === "suspended") ctx.resume(); } catch (e) {}
+  }
+  function chime() {
+    if (!S.settings.sound) return;
+    if (bgChime()) return;
+    unlockAudio(); if (!ctx) return;
+    const notes = [659.25, 880, 1318.5], t0 = ctx.currentTime + .02;
+    for (let rep = 0; rep < 2; rep++) notes.forEach((f, i) => {
+      const t = t0 + rep * .9 + i * .17, o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.22, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .55);
+      o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + .6);
+    });
+  }
+
+  /* ── Логика ── */
+  function start() {
+    unlockAudio();
+    if (S.status === "idle") S.left = dur(S.mode);
+    S.endAt = Date.now() + S.left; S.status = "running"; S.note = "";
+    askNotify(); save(); render();
+  }
+  function pause() { S.left = Math.max(0, S.endAt - Date.now()); S.status = "paused"; save(); render(); }
+  function toggle() { S.status === "running" ? pause() : start(); }
+  function reset() { S.mode = "focus"; S.status = "idle"; S.left = dur("focus"); S.cycles = 0; S.count = 0; S.note = ""; save(); render(); }
+  function setMode(m) { S.mode = m; S.status = "idle"; S.left = dur(m); S.note = ""; save(); render(); }
+
+  function advance(natural, quiet) {
+    const from = S.mode, prevEnd = S.endAt;
+    let next;
+    if (from === "focus") {
+      if (natural) { S.count++; S.cycles++; }
+      next = natural && S.cycles >= S.settings.every ? "long" : "short";
+    } else {
+      if (from === "long") S.cycles = 0;
+      next = "focus";
+    }
+    S.mode = next; S.left = dur(next);
+    if (natural) {
+      S.note = from === "focus" ? "Фокус завершён. Пора отдохнуть." : "Перерыв закончился. Продолжим работу?";
+      if (!quiet) alertEnd(from);
+    } else S.note = "";
+    if (natural && S.settings.auto) { S.endAt = (prevEnd > 0 ? prevEnd : Date.now()) + S.left; S.status = "running"; S.note = ""; }
+    else S.status = "idle";
+    save(); render();
+  }
+
+  function alertEnd(from) { chime(); notify(from); flash(); jolt(); }
+  /* iPad усыпляет страницу в фоне. Когда вы вернулись, проходим пропущенные этапы по настоящему времени и даём ОДИН сигнал. */
+  function catchUp() {
+    let last = null, n = 0;
+    while (S.status === "running" && S.endAt <= Date.now() && n++ < 24) { last = S.mode; advance(true, true); }
+    if (last) alertEnd(last);
+  }
+  setInterval(() => {
+    if (S.day !== today()) { S.day = today(); S.count = 0; save(); }
+    if (S.status === "running") {
+      S.left = S.endAt - Date.now();
+      if (S.left <= 0) { catchUp(); return; }
+      render(true);
+    }
+  }, 200);
+
+  /* ── Уведомления и привлечение внимания ── */
+  function askNotify() { if (DESK) return; try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch (e) {} }
+  function notify(from) {
+    if (DESK) { DESK.notify(from === "focus" ? "Фокус завершён" : "Перерыв закончился", from === "focus" ? "Пора отдохнуть." : "Продолжим работу?"); return; }
+    try {
+      if ("Notification" in window && Notification.permission === "granted")
+        new Notification(from === "focus" ? "Фокус завершён" : "Перерыв закончился", { body: S.note, icon: "icon.png", silent: true });
+    } catch (e) {}
+  }
+  let flashTimer = null;
+  function flash() {
+    clearInterval(flashTimer);
+    let n = 0; const msg = S.note;
+    flashTimer = setInterval(() => {
+      n++; document.title = n % 2 ? "Время вышло!" : "Помодоро";
+      if (n > 14 || !document.hidden && n > 4) { clearInterval(flashTimer); renderTitle(); }
+    }, 700);
+    $("#announce").textContent = msg;
+  }
+  function jolt() {
+    const c = $("#cube"); c.classList.remove("jolt"); void c.offsetWidth; c.classList.add("jolt");
+    setTimeout(() => c.classList.remove("jolt"), 900);
+  }
+
+  /* Экран не гаснет, пока идёт таймер (Screen Wake Lock, Safari 16.4+) */
+  let wakeLock = null;
+  async function keepAwake() {
+    const want = S.settings.awake && S.status === "running" && !DESK && "wakeLock" in navigator && document.visibilityState === "visible";
+    try {
+      if (want && !wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); }
+      else if (!want && wakeLock) { await wakeLock.release(); wakeLock = null; }
+    } catch (e) { wakeLock = null; }
+  }
+
+  /* ── Звук в фоне (iPad) ──
+     iPadOS замораживает страницу, когда приложение свёрнуто или экран заблокирован, и тогда она не может сама включить сигнал.
+     Пока идёт таймер, страница «проигрывает» тишину: так iPad считает её плеером и не усыпляет. В конце этапа тишина
+     заменяется сигналом. На экране блокировки появляется плашка плеера с кнопками «Пауза» и «Пропуск». */
+  const BG_ICON = "icons/icon-192.png";
+  const BG = { el: null, silent: "", chime: "", playingChime: false, metaKey: "" };
+  function wavUrl(samples, rate) {
+    const n = samples.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true);
+    v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, samples[i])) * 32767, true);
+    return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+  }
+  function makeChime(rate) {
+    const out = new Float32Array(Math.round(rate * 2.3));
+    [659.25, 880, 1318.5].forEach((f, i) => {
+      for (let rep = 0; rep < 2; rep++) {
+        const start = Math.round((rep * .9 + i * .17) * rate), len = Math.round(rate * .6);
+        for (let k = 0; k < len && start + k < out.length; k++) {
+          const t = k / rate;
+          let env = t < .02 ? .22 * (t / .02) : .22 * Math.pow(.001 / .22, (t - .02) / .53);
+          if (t > .55) env *= Math.max(0, 1 - (t - .55) / .05);
+          out[start + k] += Math.sin(2 * Math.PI * f * t) * env * 1.9;   // громче, чем в открытом окне: сигнал должен быть слышен и из кармана
+        }
+      }
+    });
+    return out;
+  }
+  function bgInit() {
+    if (BG.el) return;
+    const rate = 22050;
+    BG.silent = wavUrl(new Float32Array(rate), rate);   // 1 секунда тишины, зациклена
+    BG.chime = wavUrl(makeChime(rate), rate);           // тот же сигнал, что и в приложении
+    const el = document.createElement("audio");
+    el.id = "bgAudio"; el.setAttribute("playsinline", ""); el.preload = "auto"; el.style.display = "none";
+    el.addEventListener("ended", () => { if (BG.playingChime) { BG.playingChime = false; bgSync(); } });
+    document.body.appendChild(el); BG.el = el;
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}   // звучит даже при беззвучном режиме
+    if ("mediaSession" in navigator) {
+      const h = (n, f) => { try { navigator.mediaSession.setActionHandler(n, f); } catch (e) {} };
+      h("play", () => { if (S.status !== "running") toggle(); });
+      h("pause", () => { if (S.status === "running") toggle(); });
+      h("nexttrack", () => advance(false));
+    }
+  }
+  function bgMeta() {
+    if (!("mediaSession" in navigator) || typeof MediaMetadata === "undefined") return;
+    const key = S.status + S.mode + S.endAt; if (key === BG.metaKey) return; BG.metaKey = key;
+    const end = new Date(S.endAt), hm = String(end.getHours()).padStart(2, "0") + ":" + String(end.getMinutes()).padStart(2, "0");
+    navigator.mediaSession.metadata = new MediaMetadata({ title: NAMES[S.mode] + " · до " + hm, artist: "Помодоро", album: "Сегодня: " + S.count, artwork: [{ src: BG_ICON, sizes: "192x192", type: "image/png" }] });
+    navigator.mediaSession.playbackState = "playing";
+  }
+  function bgSync() {
+    if (DESK || !S.settings.bg) { if (BG.el && !BG.el.paused && !BG.playingChime) BG.el.pause(); return; }
+    if (S.status === "running") {
+      bgInit();
+      if (!BG.playingChime && (BG.el.paused || BG.el.getAttribute("src") !== BG.silent)) {
+        BG.el.src = BG.silent; BG.el.loop = true; BG.el.play().catch(() => {});
+      }
+      bgMeta();
+    } else if (BG.el && !BG.playingChime) {
+      BG.el.pause(); BG.metaKey = "";
+      if ("mediaSession" in navigator) { try { navigator.mediaSession.playbackState = "paused"; } catch (e) {} }
+    }
+  }
+  function bgChime() {
+    if (DESK || !S.settings.bg || !BG.el) return false;
+    BG.playingChime = true; BG.el.loop = false; BG.el.src = BG.chime;
+    BG.el.play().catch(() => { BG.playingChime = false; });
+    return true;
+  }
+
+  /* ── Отрисовка ── */
+  const el = { time: $("#time"), bar: $("#bar"), status: $("#status"), dots: $("#dots"), today: $("#today"), toggle: $("#toggle"), cube: $("#cube") };
+  const ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5 19 12 7 19.5Z"/></svg>';
+  const ICON_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>';
+  const plural = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? "сессия" : a >= 2 && a <= 4 && (b < 12 || b > 14) ? "сессии" : "сессий"; };
+
+  function statusText() {
+    if (S.note && S.status === "idle") return S.note;
+    const m = S.mode, s = S.status;
+    if (m === "focus") return s === "running" ? "Идёт фокус. Всё остальное подождёт." : s === "paused" ? "Пауза. Продолжим, когда будете готовы." : "Выберите одну задачу и начинайте.";
+    if (m === "short") return s === "running" ? "Короткий перерыв. Отведите взгляд от экрана." : s === "paused" ? "Перерыв на паузе." : "Короткий перерыв. Встаньте и разомните плечи.";
+    return s === "running" ? "Длинный перерыв. Выпейте воды, пройдитесь." : s === "paused" ? "Отдых на паузе." : "Длинный перерыв. Вы это заслужили.";
+  }
+  function renderTitle() {
+    const t = Math.max(0, Math.ceil(S.left / 1000)), mm = String(Math.floor(t / 60)).padStart(2, "0"), ss = String(t % 60).padStart(2, "0");
+    document.title = S.status === "running" ? `${mm}:${ss} · ${NAMES[S.mode]}` : S.status === "paused" ? `Пауза ${mm}:${ss}` : "Помодоро";
+  }
+  function render(tickOnly) {
+    const t = Math.max(0, Math.ceil(S.left / 1000)), mm = String(Math.floor(t / 60)).padStart(2, "0"), ss = String(t % 60).padStart(2, "0");
+    const d = el.time.querySelectorAll(".d");
+    [mm[0], mm[1], ss[0], ss[1]].forEach((ch, i) => { if (d[i].textContent !== ch) d[i].textContent = ch; });
+    el.time.setAttribute("aria-label", `Осталось ${+mm} мин ${+ss} с`);
+    el.bar.style.transform = `scaleX(${Math.min(1, Math.max(0, 1 - S.left / dur(S.mode)))})`;
+    if (!document.hidden || !tickOnly) renderTitle();
+    if (tickOnly) return;
+
+    document.documentElement.dataset.mode = S.mode;
+    const tc = document.querySelector('meta[name="theme-color"]');
+    if (tc) tc.content = getComputedStyle(document.documentElement).getPropertyValue("--ground").trim() || "#FEEE53";
+    el.cube.dataset.state = S.status;
+    ORDER.forEach(m => { const b = $("#tab-" + m); b.setAttribute("aria-selected", String(m === S.mode)); b.tabIndex = m === S.mode ? 0 : -1; });
+    el.status.textContent = statusText();
+    el.toggle.innerHTML = (S.status === "running" ? ICON_PAUSE + "<span>Пауза</span>" : S.status === "paused" ? ICON_PLAY + "<span>Продолжить</span>" : ICON_PLAY + "<span>Старт</span>");
+
+    const every = S.settings.every, filled = Math.min(S.cycles, every);
+    el.dots.innerHTML = Array.from({ length: every }, (_, i) => `<i class="${i < filled ? "on" : ""}"></i>`).join("");
+    el.dots.setAttribute("aria-label", `Сессий в цикле: ${filled} из ${every}`);
+    el.today.textContent = `Сегодня: ${S.count} ${plural(S.count)}`;
+    renderSettingsValues();
+    keepAwake();
+    bgSync();
+  }
+
+  /* ── Управление ── */
+  const clickPointer = (e, fn) => { fn(); if (e.detail) e.currentTarget.blur(); };
+  el.toggle.addEventListener("click", e => clickPointer(e, toggle));
+  $("#reset").addEventListener("click", e => clickPointer(e, reset));
+  $("#wTray").addEventListener("click", e => clickPointer(e, toTray));
+  $("#wMin").addEventListener("click", () => DESK && DESK.minimize());
+  $("#wClose").addEventListener("click", () => DESK && DESK.close());
+  $("#skip").addEventListener("click", e => clickPointer(e, () => advance(false)));
+  $("#tabs").addEventListener("click", e => { const b = e.target.closest(".tab"); if (b) clickPointer({ detail: e.detail, currentTarget: b }, () => setMode(b.dataset.tab)); });
+  $("#tabs").addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const i = ORDER.indexOf(S.mode), n = ORDER[(i + (e.key === "ArrowRight" ? 1 : 2)) % 3];
+    setMode(n); $("#tab-" + n).focus();
+  });
+
+  /* Настройки */
+  const settingsOpen = () => !$("#settings").hidden;
+  function openSettings(on) {
+    $("#settings").hidden = !on;
+    $("#stage").hidden = on; $("#controls").hidden = on; $("#tabs").hidden = on; $("#hints").hidden = on;
+    if (on) $("#closeSettings").focus(); else $("#openSettings").focus();
+  }
+  $("#openSettings").addEventListener("click", () => openSettings(true));
+  $("#closeSettings").addEventListener("click", () => openSettings(false));
+
+  function renderSettingsValues() {
+    document.querySelectorAll(".stepper").forEach(st => {
+      const k = st.dataset.key, v = S.settings[k], inp = $("input", st);
+      if (document.activeElement !== inp) inp.value = v;
+      $('[data-step="-1"]', st).disabled = v <= +st.dataset.min;
+      $('[data-step="1"]', st).disabled = v >= +st.dataset.max;
+    });
+    $("#sw-sound").setAttribute("aria-checked", String(S.settings.sound));
+    $("#sw-auto").setAttribute("aria-checked", String(S.settings.auto));
+    $("#sw-awake").setAttribute("aria-checked", String(S.settings.awake));
+    $("#sw-bg").setAttribute("aria-checked", String(S.settings.bg));
+  }
+  function setSetting(k, v) {
+    const st = $(`.stepper[data-key="${k}"]`), min = +st.dataset.min, max = +st.dataset.max;
+    v = Math.min(max, Math.max(min, Math.round(+v) || S.settings[k]));
+    S.settings[k] = v;
+    if (S.status === "idle") S.left = dur(S.mode);
+    if (k === "every") S.cycles = Math.min(S.cycles, v);
+    save(); render();
+  }
+  document.querySelectorAll(".stepper").forEach(st => {
+    const k = st.dataset.key;
+    st.addEventListener("click", e => { const b = e.target.closest("[data-step]"); if (b) setSetting(k, S.settings[k] + +b.dataset.step); });
+    const inp = $("input", st);
+    inp.addEventListener("change", () => { setSetting(k, inp.value); inp.value = S.settings[k]; });
+    inp.addEventListener("keydown", e => { if (e.key === "ArrowUp") { e.preventDefault(); setSetting(k, S.settings[k] + 1); } if (e.key === "ArrowDown") { e.preventDefault(); setSetting(k, S.settings[k] - 1); } if (e.key === "Enter") inp.blur(); });
+  });
+  $("#sw-sound").addEventListener("click", () => { S.settings.sound = !S.settings.sound; save(); render(); });
+  $("#sw-auto").addEventListener("click", () => { S.settings.auto = !S.settings.auto; save(); render(); });
+  if (!DESK && "wakeLock" in navigator) $("#rowAwake").hidden = false;
+  if (!DESK) $("#rowBg").hidden = false;
+  $("#sw-bg").addEventListener("click", () => { S.settings.bg = !S.settings.bg; save(); render(); });
+  $("#sw-awake").addEventListener("click", () => { S.settings.awake = !S.settings.awake; save(); render(); });
+  document.addEventListener("pointerdown", unlockAudio, { passive: true });   /* iOS разрешает звук только после касания */
+
+  /* Автозапуск с Windows: состояние хранится в системе, а не в настройках страницы */
+  if (DESK) {
+    const sw = $("#sw-boot"), setBoot = on => sw.setAttribute("aria-checked", String(!!on));
+    $("#rowBoot").hidden = false;
+    DESK.getAutostart().then(setBoot).catch(() => {});
+    sw.addEventListener("click", () => {
+      sw.disabled = true;
+      DESK.setAutostart(sw.getAttribute("aria-checked") !== "true").then(setBoot).catch(() => {}).finally(() => { sw.disabled = false; });
+    });
+  }
+  $("#testSound").addEventListener("click", () => { const was = S.settings.sound; S.settings.sound = true; chime(); S.settings.sound = was; });
+
+  /* Клавиатура */
+  document.addEventListener("keydown", e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "Escape" && settingsOpen()) { openSettings(false); return; }
+    const tag = e.target.tagName;
+    if (tag === "INPUT" || tag === "BUTTON" || settingsOpen()) return;
+    const k = e.key.toLowerCase();
+    if (e.code === "Space") { e.preventDefault(); toggle(); }
+    else if (k === "r" || k === "к") reset();
+    else if (k === "s" || k === "ы") advance(false);
+    else if ((k === "t" || k === "е") && DESK) toTray();
+    else if (k === "1") setMode("focus");
+    else if (k === "2") setMode("short");
+    else if (k === "3") setMode("long");
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) { renderTitle(); if (S.status === "running") { S.left = S.endAt - Date.now(); if (S.left <= 0) catchUp(); else render(true); } keepAwake(); bgSync(); }
+  });
+  render();
+  sync();
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+</script>
+</body>
+</html>
